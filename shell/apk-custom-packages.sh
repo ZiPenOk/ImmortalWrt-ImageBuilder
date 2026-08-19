@@ -42,6 +42,8 @@
 # MosDNS-T (jasonxtt/mosdns)
 CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-app-openclash luci-compat kmod-tun kmod-inet-diag kmod-nft-tproxy bash curl ca-bundle ip-full ruby ruby-yaml unzip"
 CUSTOM_PACKAGES="$CUSTOM_PACKAGES mosdns-t luci-app-mosdns-t"
+# EasyTier mesh VPN with LuCI and Simplified Chinese translation.
+CUSTOM_PACKAGES="$CUSTOM_PACKAGES easytier luci-app-easytier luci-i18n-easytier-zh-cn"
 # VPN
 #CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-proto-wireguard"
 #CUSTOM_PACKAGES="$CUSTOM_PACKAGES luci-app-tailscale-community luci-i18n-tailscale-community-zh-cn"

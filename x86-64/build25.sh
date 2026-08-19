@@ -148,6 +148,11 @@ if ! project_install_mosdns_packages; then
     exit 1
 fi
 
+if ! project_install_easytier_packages x86_64; then
+    echo "EasyTier package preparation failed" >&2
+    exit 1
+fi
+
 echo "$(date '+%Y-%m-%d %H:%M:%S') - Building image with the following packages:"
 echo "$PACKAGES"
 

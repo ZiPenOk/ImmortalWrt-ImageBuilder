@@ -182,6 +182,83 @@ project_install_mosdns_packages() {
     }
 }
 
+project_install_easytier_packages() {
+    case " ${PACKAGES:-} " in
+        *" easytier "*) ;;
+        *)
+            return 0
+            ;;
+    esac
+
+    EASYTIER_ARCH="${1:-x86_64}"
+    EASYTIER_RELEASE_API="https://api.github.com/repos/EasyTier/luci-app-easytier/releases/latest"
+    EASYTIER_RELEASE_JSON="$(curl -fsSL --retry 3 --retry-delay 2 "$EASYTIER_RELEASE_API")" || {
+        echo "Failed to query the latest EasyTier release" >&2
+        return 1
+    }
+
+    EASYTIER_TAG="$(printf '%s\n' "$EASYTIER_RELEASE_JSON" | awk -F'"' '/"tag_name":/ { print $4; exit }')"
+    EASYTIER_VERSION="${EASYTIER_TAG#v}"
+    EASYTIER_ASSET_URL="$(printf '%s\n' "$EASYTIER_RELEASE_JSON" | awk -F'"' \
+        -v marker="EasyTier-v${EASYTIER_VERSION}-${EASYTIER_ARCH}-SNAPSHOT.zip" \
+        '/"browser_download_url":/ && index($0, marker) { print $4; exit }')"
+
+    if [ -z "$EASYTIER_VERSION" ] || [ -z "$EASYTIER_ASSET_URL" ]; then
+        echo "Latest EasyTier release has no ${EASYTIER_ARCH} APK archive" >&2
+        return 1
+    fi
+
+    EASYTIER_TMP="$(mktemp -d /tmp/easytier.XXXXXX)" || {
+        echo "Cannot create temporary directory for EasyTier packages" >&2
+        return 1
+    }
+    EASYTIER_ZIP="$EASYTIER_TMP/easytier.zip"
+    EASYTIER_PACKAGE_DIR="${EASYTIER_PACKAGE_DIR:-/home/build/immortalwrt/packages}"
+
+    echo "Downloading EasyTier ${EASYTIER_VERSION} APK packages for ${EASYTIER_ARCH}"
+    if ! curl -fsSL --retry 3 --retry-delay 2 "$EASYTIER_ASSET_URL" -o "$EASYTIER_ZIP"; then
+        echo "Failed to download EasyTier APK archive" >&2
+        rm -rf "$EASYTIER_TMP"
+        return 1
+    fi
+
+    if command -v unzip >/dev/null 2>&1; then
+        if ! unzip -q "$EASYTIER_ZIP" -d "$EASYTIER_TMP"; then
+            echo "Failed to extract EasyTier APK archive" >&2
+            rm -rf "$EASYTIER_TMP"
+            return 1
+        fi
+    elif command -v busybox >/dev/null 2>&1 && busybox unzip --help >/dev/null 2>&1; then
+        if ! busybox unzip -q "$EASYTIER_ZIP" -d "$EASYTIER_TMP"; then
+            echo "Failed to extract EasyTier APK archive" >&2
+            rm -rf "$EASYTIER_TMP"
+            return 1
+        fi
+    else
+        echo "Cannot install EasyTier: unzip is unavailable in the build container" >&2
+        rm -rf "$EASYTIER_TMP"
+        return 1
+    fi
+
+    EASYTIER_CORE_APK="$(find "$EASYTIER_TMP" -type f -name 'easytier-*.apk' ! -name 'easytier-noweb-*.apk' | head -n 1)"
+    EASYTIER_LUCI_APK="$(find "$EASYTIER_TMP" -type f -name 'luci-app-easytier-*.apk' | head -n 1)"
+    EASYTIER_I18N_APK="$(find "$EASYTIER_TMP" -type f -name 'luci-i18n-easytier-zh-cn-*.apk' | head -n 1)"
+    if [ -z "$EASYTIER_CORE_APK" ] || [ -z "$EASYTIER_LUCI_APK" ] || [ -z "$EASYTIER_I18N_APK" ]; then
+        echo "EasyTier archive is missing core, LuCI, or Chinese translation APK" >&2
+        rm -rf "$EASYTIER_TMP"
+        return 1
+    fi
+
+    mkdir -p "$EASYTIER_PACKAGE_DIR"
+    cp "$EASYTIER_CORE_APK" "$EASYTIER_LUCI_APK" "$EASYTIER_I18N_APK" "$EASYTIER_PACKAGE_DIR/" || {
+        echo "Failed to copy EasyTier APK packages" >&2
+        rm -rf "$EASYTIER_TMP"
+        return 1
+    }
+    rm -rf "$EASYTIER_TMP"
+    echo "Installed EasyTier APK packages into $EASYTIER_PACKAGE_DIR"
+}
+
 project_copy_online_firmware_asset() {
     found=0
     for spec in \
