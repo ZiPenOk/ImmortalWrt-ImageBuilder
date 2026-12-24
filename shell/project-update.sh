@@ -56,6 +56,9 @@ project_install_zashboard_overlay() {
             ;;
     esac
 
+    install -D -m 0755 shell/optional-uci-defaults/97-openclash-geo-defaults \
+        files/etc/uci-defaults/97-openclash-geo-defaults || return 1
+
     ZASHBOARD_URL="${ZASHBOARD_URL:-https://github.com/ZiPenOk/zashboard/releases/latest/download/zashboard.zip}"
     if ! ZASHBOARD_TMP="$(mktemp -d /tmp/zashboard.XXXXXX)"; then
         echo "Cannot create temporary directory for custom Zashboard" >&2
@@ -111,6 +114,9 @@ project_install_mosdns_packages() {
             return 0
             ;;
     esac
+
+    install -D -m 0755 shell/optional-uci-defaults/98-disable-mosdns-t \
+        files/etc/uci-defaults/98-disable-mosdns-t || return 1
 
     MOSDNS_USE_REPOSITORY=0
     case "${PROJECT_LUCI_EDITION:-}" in
@@ -191,9 +197,14 @@ project_install_easytier_packages() {
     esac
 
     EASYTIER_ARCH="${1:-x86_64}"
-    EASYTIER_RELEASE_API="https://api.github.com/repos/EasyTier/luci-app-easytier/releases/latest"
+    EASYTIER_RELEASE_API="https://api.github.com/repos/EasyTier/luci-app-easytier/releases"
+    if [ -n "${EASYTIER_RELEASE_TAG:-}" ]; then
+        EASYTIER_RELEASE_API="$EASYTIER_RELEASE_API/tags/$EASYTIER_RELEASE_TAG"
+    else
+        EASYTIER_RELEASE_API="$EASYTIER_RELEASE_API/latest"
+    fi
     EASYTIER_RELEASE_JSON="$(curl -fsSL --retry 3 --retry-delay 2 "$EASYTIER_RELEASE_API")" || {
-        echo "Failed to query the latest EasyTier release" >&2
+        echo "Failed to query the EasyTier release" >&2
         return 1
     }
 
@@ -204,7 +215,7 @@ project_install_easytier_packages() {
         '/"browser_download_url":/ && index($0, marker) { print $4; exit }')"
 
     if [ -z "$EASYTIER_VERSION" ] || [ -z "$EASYTIER_ASSET_URL" ]; then
-        echo "Latest EasyTier release has no ${EASYTIER_ARCH} APK archive" >&2
+        echo "EasyTier release has no ${EASYTIER_ARCH} APK archive" >&2
         return 1
     fi
 

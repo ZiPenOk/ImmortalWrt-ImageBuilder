@@ -16,19 +16,7 @@ if [ -d custom ] && find custom -mindepth 1 -maxdepth 1 -type f -print -quit | g
   cp -f custom/* files/etc/config/
 fi
 
-echo "Create pppoe-settings"
-mkdir -p  /home/build/immortalwrt/files/etc/config
-
-# 创建pppoe配置文件。账号密码来自 GitHub Actions Secrets，不输出到构建日志。
-if [ "$ENABLE_PPPOE" = "yes" ]; then
-  cat << EOF > /home/build/immortalwrt/files/etc/config/pppoe-settings
-enable_pppoe=yes
-pppoe_account=${PPPOE_ACCOUNT}
-pppoe_password=${PPPOE_PASSWORD}
-EOF
-else
-  printf '%s\n' 'enable_pppoe=no' > /home/build/immortalwrt/files/etc/config/pppoe-settings
-fi
+rm -f files/etc/config/pppoe-settings || exit 1
 
 if [ -z "$CUSTOM_PACKAGES" ]; then
   echo "⚪️ 未选择 任何第三方软件包"

@@ -1,10 +1,23 @@
 # 支持的第三方软件列表如下 
  > 第三方软件就是ImmortalWrt仓库以外的软件包
 
+## x86-64 25.12
+
+OpenClash 和 MosDNS-T 可在 `shell/apk-custom-packages.sh` 中启用，构建时会恢复 `shell/optional-uci-defaults/` 中对应的首启脚本。iStore 可在构建工作流里勾选。
+
+AtomDNS 预装配置和 WebUI，默认停止。执行 `/etc/init.d/atomdns start` 启动，DNS 监听 `127.0.0.1:5335`。路由器默认 DNS 继续由 dnsmasq 提供。
+
+固件预装 EasyTier 和 LuCI 界面，组网配置可在路由器上恢复或填写。保留配置升级时会备份 `/etc/config/easytier` 和 `/etc/easytier/`。
+
+## 软件列表
 
 | 第三方软件名称                  | 简介 / 功能描述                        | 来源 / 项目地址                                                                           |
 | --------------------- | -------------------------------- | ----------------------------------------------------------------------------------- |
 | mosdns-t / luci-app-mosdns-t | MosDNS-T DNS 分流器及 LuCI 管理界面 | [jasonxtt/mosdns](https://github.com/jasonxtt/mosdns) |
+| AtomDNS | x86-64 25.12 预装 DNS 分流服务和 WebUI | [jasonxtt/atomdns](https://github.com/jasonxtt/atomdns) |
+| luci-app-daeuniverse | x86-64 25.12 预装，带 Honk、DAE 和简体中文 | [QiuSimons/luci-app-daeuniverse](https://github.com/QiuSimons/luci-app-daeuniverse) |
+| luci-app-ap-modem | x86-64 25.12 预装，访问 AP / 光猫 | [LinkEase AP / Modem](https://github.com/linkease/openwrt-app-actions/tree/main/applications/luci-app-ap-modem) |
+| luci-app-systools | x86-64 25.12 预装，含测速等系统工具 | [LinkEase SysTools](https://github.com/linkease/openwrt-app-actions/tree/main/applications/luci-app-systools) |
 | luci-app-store        | iStore应用商店(0.1.30-1)             | [linkease/luci-app-store](https://github.com/linkease/istore)                 |
 | luci-app-amlogic             | 晶晨宝盒(仅限ARM-64平台) | [ophub/luci-app-amlogic](https://github.com/ophub/luci-app-amlogic)                       |
 | luci-app-adguardhome  | 本地 DNS 去广告解决方案                   | [AdGuardTeam/AdGuardHome](https://github.com/AdguardTeam/AdGuardHome)               |

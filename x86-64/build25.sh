@@ -16,19 +16,7 @@ if [ -d custom ] && find custom -mindepth 1 -maxdepth 1 -type f -print -quit | g
   cp -f custom/* files/etc/config/
 fi
 
-echo "Create pppoe-settings"
-mkdir -p  /home/build/immortalwrt/files/etc/config
-
-# 创建pppoe配置文件。账号密码来自 GitHub Actions Secrets，不输出到构建日志。
-if [ "$ENABLE_PPPOE" = "yes" ]; then
-  cat << EOF > /home/build/immortalwrt/files/etc/config/pppoe-settings
-enable_pppoe=yes
-pppoe_account=${PPPOE_ACCOUNT}
-pppoe_password=${PPPOE_PASSWORD}
-EOF
-else
-  printf '%s\n' 'enable_pppoe=no' > /home/build/immortalwrt/files/etc/config/pppoe-settings
-fi
+rm -f files/etc/config/pppoe-settings || exit 1
 
 if [ -z "$CUSTOM_PACKAGES" ]; then
   echo "⚪️ 未选择 任何第三方软件包"
@@ -71,8 +59,10 @@ PACKAGES="$PACKAGES openssh-sftp-server"
 # 文件管理器
 PACKAGES="$PACKAGES luci-i18n-filemanager-zh-cn"
 # ======== shell/apk-custom-packages.sh =======
-# 合并imm仓库以外的第三方插件 暂时注释
+# 合并 imm 仓库以外的软件包。
 PACKAGES="$PACKAGES $CUSTOM_PACKAGES"
+PACKAGES="$PACKAGES luci-app-daeuniverse honk dae luci-i18n-daeuniverse-zh-cn"
+PACKAGES="$PACKAGES luci-app-ap-modem luci-i18n-ap-modem-zh-cn luci-app-systools luci-i18n-systools-zh-cn"
 
 
 # 判断是否需要编译 Docker 插件
@@ -153,10 +143,16 @@ if ! project_install_easytier_packages x86_64; then
     exit 1
 fi
 
+if ! bash shell/x86-64-25.12-packages.sh; then
+    echo "Additional x86-64 package preparation failed" >&2
+    exit 1
+fi
+
 echo "$(date '+%Y-%m-%d %H:%M:%S') - Building image with the following packages:"
 echo "$PACKAGES"
 
-make image PROFILE="generic" PACKAGES="$PACKAGES" FILES="/home/build/immortalwrt/files" ROOTFS_PARTSIZE=$PROFILE
+make image PROFILE="generic" PACKAGES="$PACKAGES" FILES="/home/build/immortalwrt/files" \
+    ROOTFS_PARTSIZE="$PROFILE" DISABLED_SERVICES="atomdns"
 
 if [ $? -ne 0 ]; then
     echo "$(date '+%Y-%m-%d %H:%M:%S') - Error: Build failed!"

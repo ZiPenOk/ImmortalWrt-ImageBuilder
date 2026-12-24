@@ -14,14 +14,7 @@ uci add dhcp domain
 uci set "dhcp.@domain[-1].name=time.android.com"
 uci set "dhcp.@domain[-1].ip=203.107.6.88"
 
-# 检查配置文件pppoe-settings是否存在 该文件由build.sh动态生成
-SETTINGS_FILE="/etc/config/pppoe-settings"
-if [ ! -f "$SETTINGS_FILE" ]; then
-    echo "PPPoE settings file not found. Skipping." >>$LOGFILE
-else
-    # 读取pppoe信息($enable_pppoe、$pppoe_account、$pppoe_password)
-    . "$SETTINGS_FILE"
-fi
+rm -f /etc/config/pppoe-settings
 
 # 1. 先获取所有物理接口列表
 ifnames=""
@@ -69,8 +62,10 @@ else
     esac
 fi
 
-# 3. 配置网络
-if [ "$count" -eq 1 ]; then
+# 3. 配置网络。保留 sysupgrade 恢复的 PPPoE WAN 和网口映射。
+if [ "$(uci -q get network.wan.proto)" = 'pppoe' ]; then
+    echo "Keeping existing PPPoE network configuration." >>"$LOGFILE"
+elif [ "$count" -eq 1 ]; then
     # 单网口设备，DHCP模式
     uci set network.lan.proto='dhcp'
     uci delete network.lan.ipaddr
@@ -118,21 +113,6 @@ elif [ "$count" -gt 1 ]; then
     else
         uci set network.lan.ipaddr='10.10.10.10'
         echo "default router ip is 10.10.10.10" >> $LOGFILE
-    fi
-
-    # PPPoE设置
-    echo "enable_pppoe value: $enable_pppoe" >>$LOGFILE
-    if [ "$enable_pppoe" = "yes" ]; then
-        echo "PPPoE enabled, configuring..." >>$LOGFILE
-        uci set network.wan.proto='pppoe'
-        uci set network.wan.username="$pppoe_account"
-        uci set network.wan.password="$pppoe_password"
-        uci set network.wan.peerdns='1'
-        uci set network.wan.auto='1'
-        uci set network.wan6.proto='none'
-        echo "PPPoE config done." >>$LOGFILE
-    else
-        echo "PPPoE not enabled." >>$LOGFILE
     fi
 
     uci commit network

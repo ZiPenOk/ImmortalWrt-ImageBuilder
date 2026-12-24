@@ -29,7 +29,7 @@ on:
         description: "集成 store 商店"
         required: false
         type: boolean
-        default: true
+        default: false
       include_docker:
         description: |
           是否编译 Docker 插件
@@ -39,23 +39,12 @@ on:
         options:
           - 'yes'
           - 'no'
-      enable_pppoe:
-        description: "是否配置PPPoE拨号信息?"
-        required: true
-        default: 'yes'
-        type: choice
-        options:
-        - 'yes'
-        - 'no'
 permissions:
   contents: write
 
 jobs:
   build:
     runs-on: ubuntu-22.04
-    env:
-      PPPOE_ACCOUNT: ${{ secrets.IMM_PPPOE_ACCOUNT }}
-      PPPOE_PASSWORD: ${{ secrets.IMM_PPPOE_PASSWORD }}
 
     steps:
       - name: Checkout code
@@ -70,15 +59,6 @@ jobs:
           echo "${{ github.event.inputs.custom_router_ip }}" > "${{ github.workspace }}/custom/custom_router_ip.txt"
           echo "您设置的路由器管理地址是:${{ github.event.inputs.custom_router_ip }}"
           # 后续步骤会将该文件映射到路由器/etc/config/custom_router_ip.txt 以便用于开机脚本99-custom.sh读取用户设置的ip
-      
-      - name: Validate PPPoE Inputs
-        run: |
-          if [[ "${{ inputs.enable_pppoe }}" == "yes" ]]; then
-            if [[ -z "$PPPOE_ACCOUNT" || -z "$PPPOE_PASSWORD" ]]; then
-              echo "Error: IMM_PPPOE_ACCOUNT and IMM_PPPOE_PASSWORD secrets must be set when PPPoE is enabled!"
-              exit 1
-            fi
-          fi
       
       - name: Enable Store integration
         run: |
@@ -129,9 +109,6 @@ jobs:
             -e PROJECT_LUCI_EDITION=25.12 \
             -e PROJECT_UPDATE_TAG=$update_tag \
             -e PROJECT_GITHUB_LINK=https://github.com/${{ github.repository }} \
-            -e ENABLE_PPPOE=${{ inputs.enable_pppoe }} \
-            -e "PPPOE_ACCOUNT=$PPPOE_ACCOUNT" \
-            -e "PPPOE_PASSWORD=$PPPOE_PASSWORD" \
           immortalwrt/imagebuilder:x86-64-openwrt-${luci_version} /bin/bash /home/build/immortalwrt/build.sh
 
       - name: Fix firmware output ownership
